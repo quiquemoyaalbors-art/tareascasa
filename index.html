@@ -111,9 +111,8 @@ i.ring{background:transparent;border:2px solid var(--soft)}
 .dots{display:flex;flex-direction:column;align-items:stretch;gap:2px;width:100%;padding:0 2px}
 .tag{display:block;border-radius:5px;color:#fff;font-size:12px;font-weight:800;line-height:1.35;text-align:center;border:1.5px solid transparent;white-space:nowrap;overflow:hidden}
 .key .tag{display:inline-block;padding:0 5px;vertical-align:middle}
-.key .kx{white-space:nowrap}.key .kb{width:18px;height:14px;padding:0;background:#8a8f8b;border-color:#8a8f8b;box-sizing:border-box}.key .tag.nx.kb{background:var(--card);border-color:#8a8f8b}
-.tag.nx{background:var(--card);border-color:var(--soft);color:var(--soft)}
-.day[aria-pressed=true] .tag.nx{background:var(--card)}
+.key .kx{white-space:nowrap}.key .kb{width:22px;height:16px;padding:0;background:#8a8f8b;box-sizing:border-box}.key .tag.nx.kb{background:#8a8f8b;box-shadow:0 0 0 1px #fff,0 0 0 2.5px var(--soft)}
+.tag.nx{border-color:#fff;box-shadow:0 0 0 1px #fff}
 .detail{margin-top:14px;font-size:15px}
 .detail ul{list-style:none;margin:8px 0 0;padding:0;display:grid}
 .detail li{display:grid;grid-template-columns:10px minmax(0,1fr) auto;align-items:start;gap:4px 10px;padding:6px 0;border-top:1px solid var(--line)}
@@ -468,7 +467,7 @@ function renderCal(){
  for(let i=0;i<first;i++)h+='<span></span>';
  for(let d=1;d<=days;d++){
   const ds=y+'-'+pad(m+1)+'-'+pad(d),list=ev[ds]||[];
-  const dots=list.filter(e=>!e.extra).map(e=>e.done?`<b class="tag" style="background:${COL[e.t.id]}">${TAG[e.t.id]}</b>`:`<b class="tag nx" style="border-color:${COL[e.t.id]};color:${COL[e.t.id]}">${TAG[e.t.id]}</b>`).join('');
+  const dots=list.filter(e=>!e.extra).map(e=>e.done?`<b class="tag" style="background:${COL[e.t.id]}">${TAG[e.t.id]}</b>`:`<b class="tag nx" style="background:${COL[e.t.id]}">${TAG[e.t.id]}</b>`).join('');
   h+=`<button class="day${ds===t0?' today':''}" data-d="${ds}" aria-pressed="${ds===calSel}" aria-label="${d}${list.length?', '+list.length+' cosas':''}"><span>${d}</span><span class="dots">${dots}</span></button>`;
  }
  $('cgrid').innerHTML=h;
