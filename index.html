@@ -331,6 +331,11 @@ dialog select{font:inherit;font-size:16px;min-height:46px;padding:0 10px;border:
   <div class="grid" id="cgrid"></div>
   <div class="detail" id="cdetail" aria-live="polite"></div>
  </section>
+ <section class="gcal" id="gcal" hidden>
+  <h3>Avisos en el móvil</h3>
+  <p>Añade de una vez el calendario del piso a tu Google Calendar: se irá llenando solo y te avisará el día que toca cada tarea (cocina, lavadoras, fregar, barrer, baño…).</p>
+  <a class="go" id="gcallink" href="#" target="_blank" rel="noopener">Añadir el calendario completo</a>
+ </section>
 </main>
 </div>
 <nav class="tabs" aria-label="Pantallas">
@@ -613,7 +618,7 @@ async function load(){
  if(!API){sync('err','Sin conectar a Google Drive: falta la dirección en config.js. Se guarda solo en este móvil.');return}
  if(!U.name||loading)return;
  loading=true;sync('busy','Actualizando…');
- try{const j=await call({op:'get'});apply(j.data);saveLocal();render();sync('ok','Guardado en Google Drive · '+new Date().toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'}))}
+ try{const j=await call({op:'get'});setGcal(j.calCasa);apply(j.data);saveLocal();render();sync('ok','Guardado en Google Drive · '+new Date().toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'}))}
  catch(e){
   if(e.message==='clave')sync('err','La clave de config.js no coincide con la del script de Google.');
   else sync('err','Sin conexión. Se guarda en el móvil y se enviará después.');
@@ -688,6 +693,14 @@ function put(key,val){
  flush().then(()=>{try{localStorage.setItem(LS+'-pend',JSON.stringify([...pending]))}catch(e){}});
 }
 try{const p=JSON.parse(localStorage.getItem(LS+'-pend')||'[]');for(const[k,v]of p)pending.set(k,v)}catch(e){}
+
+function setGcal(id){
+ if(typeof id!=='string')return;
+ try{if(id)localStorage.setItem('casa-gcal',id);else localStorage.removeItem('casa-gcal')}catch(e){}
+ $('gcal').hidden=!id;
+ if(id)$('gcallink').setAttribute('href','https://calendar.google.com/calendar/u/0/r?cid='+encodeURIComponent(id));
+}
+try{const g=localStorage.getItem('casa-gcal');if(g)setGcal(g)}catch(e){}
 
 /* ---- acciones ---- */
 function toast(t,fn){
@@ -819,7 +832,7 @@ $('setupf').addEventListener('submit',async e=>{
  const old=U;U={name,key:''};
  if(API){
   $('fsave').disabled=true;$('ferr').textContent='Comprobando…';
-  try{const j=await call({op:'get'});apply(j.data)}
+  try{const j=await call({op:'get'});setGcal(j.calCasa);apply(j.data)}
   catch(err){$('fsave').disabled=false;$('ferr').textContent=err.message==='clave'?'La clave de config.js no coincide con la del script de Google.':'No se puede conectar. Revisa la conexión.';U=old;return}
   $('fsave').disabled=false;
  }
