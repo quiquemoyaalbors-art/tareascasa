@@ -586,7 +586,13 @@ function applyOps(base,ops){
  return{last,hist,by:last&&byd[last]||'',byd,hm,more};
 }
 function setRec(t,r){if(r&&okDate(r.last))S.tasks[t.id]=r;else delete S.tasks[t.id]}
-async function flush(){
+let flushing=null,flushAgain=false;
+function flush(){
+ if(flushing){flushAgain=true;return flushing}
+ flushing=(async()=>{do{flushAgain=false;await flush1()}while(flushAgain)})().finally(()=>{flushing=null});
+ return flushing;
+}
+async function flush1(){
  if(!API||!U.name)return;
  for(const[k,v]of [...pending]){
   try{
