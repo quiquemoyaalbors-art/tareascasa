@@ -111,6 +111,7 @@ i.ring{background:transparent;border:2px solid var(--soft)}
 .dots{display:flex;flex-direction:column;align-items:stretch;gap:2px;width:100%;padding:0 2px}
 .tag{display:block;border-radius:5px;color:#fff;font-size:12px;font-weight:800;line-height:1.35;text-align:center;border:1.5px solid transparent;white-space:nowrap;overflow:hidden}
 .key .tag{display:inline-block;padding:0 5px;vertical-align:middle}
+.key .kx{flex-basis:100%}.key .kx:first-of-type{margin-top:4px}
 .tag.nx{background:var(--card);border-color:var(--soft);color:var(--soft)}
 .day[aria-pressed=true] .tag.nx{background:var(--card)}
 .detail{margin-top:14px;font-size:15px}
@@ -460,7 +461,7 @@ function renderCal(){
  const ev=events(),t0=today(),{y,m}=calM;
  const title=new Date(y,m,1).toLocaleDateString('es-ES',{month:'long',year:'numeric'});
  $('ctitle').textContent=title.charAt(0).toUpperCase()+title.slice(1);
- $('ckey').innerHTML=TASKS.map(t=>`<span><b class="tag" style="background:${COL[t.id]}">${TAG[t.id]}</b> ${SHORT[t.id]}</span>`).join('')+'<span><b class="tag nx">Toca</b> Con borde: le toca ese día</span>';
+ $('ckey').innerHTML=TASKS.map(t=>`<span><b class="tag" style="background:${COL[t.id]}">${TAG[t.id]}</b> ${SHORT[t.id]}</span>`).join('')+(t=>`<span class="kx"><b class="tag" style="background:${COL[t.id]}">${TAG[t.id]}</b> Pintada: ya se hizo ese día</span><span class="kx"><b class="tag nx" style="border-color:${COL[t.id]};color:${COL[t.id]}">${TAG[t.id]}</b> Solo con borde: toca hacerla ese día</span>`)(TASKS[TASKS.length-1]);
  const first=(new Date(y,m,1).getDay()+6)%7,days=new Date(y,m+1,0).getDate();
  let h=['L','M','X','J','V','S','D'].map(d=>`<span class="dow">${d}</span>`).join('');
  for(let i=0;i<first;i++)h+='<span></span>';
