@@ -107,11 +107,11 @@ i.ring{background:transparent;border:2px solid var(--soft)}
 .dow{font-size:12px;color:var(--soft);text-align:center;font-weight:800;padding-bottom:2px}
 .day{min-height:58px;justify-content:flex-start;border:0;border-radius:10px;background:var(--track);padding:5px 2px;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:14px;font-weight:700}
 .day.today{box-shadow:inset 0 0 0 2px var(--band)}
-.day[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.day[aria-pressed=true]{background:var(--card);color:var(--ink);box-shadow:inset 0 0 0 2.5px var(--ink)}
 .dots{display:flex;flex-direction:column;align-items:stretch;gap:2px;width:100%;padding:0 2px}
 .tag{display:block;border-radius:5px;color:#fff;font-size:12px;font-weight:800;line-height:1.35;text-align:center;border:1.5px solid transparent;white-space:nowrap;overflow:hidden}
 .key .tag{display:inline-block;padding:0 5px;vertical-align:middle}
-.key .kx{white-space:nowrap}.key .kb{width:18px;height:14px;padding:0;background:var(--soft);box-sizing:border-box}.key .tag.nx.kb{background:var(--card)}
+.key .kx{white-space:nowrap}.key .kb{width:18px;height:14px;padding:0;background:#8a8f8b;border-color:#8a8f8b;box-sizing:border-box}.key .tag.nx.kb{background:var(--card);border-color:#8a8f8b}
 .tag.nx{background:var(--card);border-color:var(--soft);color:var(--soft)}
 .day[aria-pressed=true] .tag.nx{background:var(--card)}
 .detail{margin-top:14px;font-size:15px}
@@ -230,6 +230,7 @@ dialog select{font:inherit;font-size:16px;min-height:46px;padding:0 10px;border:
 .addt{width:100%;display:flex;align-items:center;justify-content:center;gap:8px;min-height:52px;margin-top:8px;border:2px dashed var(--line);border-radius:16px;background:none;color:var(--ink);font-weight:800;font-size:16px}
 .addt svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round}
 .cust{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.cust.one{grid-template-columns:1fr}
 .cust .sec{min-height:44px;font-size:14px}.cust .del{color:var(--late);border-color:var(--late)}
 #toasttxt{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 .err{color:var(--late);font-weight:700;font-size:14px;min-height:20px;margin-top:8px}
@@ -501,6 +502,7 @@ function render(){
     <p class="what">${t.also?'Al marcarla se marcan también cocina, salón, baño, barrer y fregar.':esc(t.name)+(t.days?'. '+freqTxt(t.days)+'.':'')}</p>
     ${hist?`<div class="meta"><span>Últimas veces: ${hist}</span></div>`:''}
     <div class="edit on"><span class="lbl">Otra fecha:</span><input type="date" max="${t0}" value="${t0}" aria-label="Día en que lo hiciste"><input type="time" value="${nowHM()}" aria-label="Hora a la que lo hiciste"><button class="sec" data-a="save">Guardar</button></div>
+    ${i.none?'':`<div class="cust one"><button class="sec" data-a="undo1">Deshacer lo último</button></div>`}
     ${t.custom?`<div class="cust"><button class="sec" data-a="xedit">Editar tarea</button><button class="sec del" data-a="xdel">Borrar tarea</button></div>`:''}
    </div>
   </article>`}).join('');
@@ -678,16 +680,39 @@ function setLast(id,date,hm){
  if(t.multi&&prev.hist&&prev.hist.includes(date)){
   /* ya estaba apuntada ese día: se apunta otra vez, con su hora */
   const opx={add:date,by:U.name,hm:okHM(hm)?hm:'',x:1};
-  setRec(t,applyOps(prev,[opx]));save(t,date+' (otra vez)'+(opx.hm?' '+opx.hm:''),opx);render();
-  toast(t.name+' apuntada otra vez',()=>{const op={delx:date,by:opx.by,hm:opx.hm};setRec(t,applyOps(S.tasks[id],[op]));save(t,'deshecho',op);render()});
+  setRec(t,applyOps(prev,[opx]));save(t,date+' (otra vez)'+(opx.hm?' '+opx.hm:''),opx);
+  keepUndo(id,[[id,{delx:date,by:opx.by,hm:opx.hm}]],date,opx.hm);render();
+  toast(t.name+' apuntada otra vez',()=>doUndo(id,true));
   return;
  }
  const op0={add:date,by:U.name,hm:okHM(hm)?hm:''};
- setRec(t,applyOps(prev,[op0]));save(t,date+(op0.hm?' '+op0.hm:''),op0);render();
- toast(SHORT[t.id]+' apuntado',()=>{
-  const op=had?{add:date,by:hadBy,hm:hadHm}:{del:date};
-  setRec(t,applyOps(S.tasks[id],[op]));save(t,'deshecho',op);render();
- });
+ setRec(t,applyOps(prev,[op0]));save(t,date+(op0.hm?' '+op0.hm:''),op0);
+ keepUndo(id,[[id,had?{add:date,by:hadBy,hm:hadHm}:{del:date}]],date,op0.hm);render();
+ toast(SHORT[t.id]+' apuntado',()=>doUndo(id,true));
+}
+/* ---- deshacer lo último de cada tarea (también después de que se vaya el aviso) ---- */
+let UNDO={};try{UNDO=JSON.parse(localStorage.getItem(LS+'-undo')||'{}')||{}}catch(e){}
+function keepUndo(id,ops,date,hm){UNDO[id]={ops,date,hm:hm||''};try{localStorage.setItem(LS+'-undo',JSON.stringify(UNDO))}catch(e){}}
+function dropUndo(id){delete UNDO[id];try{localStorage.setItem(LS+'-undo',JSON.stringify(UNDO))}catch(e){}}
+function undoPlan(id){
+ const rec=S.tasks[id];if(!rec||!okDate(rec.last))return null;
+ const u=UNDO[id];
+ /* lo último que se apuntó desde este móvil, si sigue ahí */
+ if(u&&Array.isArray(u.ops)&&rec.hist.includes(u.date))return{ops:u.ops,date:u.date,hm:u.hm};
+ /* si no, se quita el apunte más reciente */
+ const d=rec.last,ex=rec.more&&rec.more[d];
+ if(ex&&ex.length){const o=ex[ex.length-1];return{ops:[[id,{delx:d,by:o[0],hm:o[1]}]],date:d,hm:o[1]}}
+ return{ops:[[id,{del:d}]],date:d,hm:rec.hm&&rec.hm[d]||''};
+}
+function doUndo(id,fromToast){
+ const p=undoPlan(id);if(!p)return;
+ if(!fromToast){
+  const t0=today(),dd=p.date===t0?'de hoy':p.date===addDays(t0,-1)?'de ayer':'del '+fmt(p.date);
+  if(!confirm('¿Deshacer el apunte '+dd+(p.hm?' a las '+p.hm:'')+' de «'+SHORT[id]+'»?'))return;
+ }
+ for(const[k,op]of p.ops){const tk=TASKS.find(x=>x.id===k);if(!tk)continue;setRec(tk,applyOps(S.tasks[k],[op]));save(tk,'deshecho',op)}
+ dropUndo(id);render();
+ if(!fromToast)toast('Deshecho',null);
 }
 $('list').addEventListener('click',e=>{
  const b=e.target.closest('button[data-a]');if(!b)return;
@@ -695,6 +720,7 @@ $('list').addEventListener('click',e=>{
  if(b.dataset.a==='done')mark(id,today(),nowHM());
  else if(b.dataset.a==='toggle'){OPEN.has(id)?OPEN.delete(id):OPEN.add(id);render()}
  else if(b.dataset.a==='xedit')openX(id);
+ else if(b.dataset.a==='undo1')doUndo(id,false);
  else if(b.dataset.a==='xdel'){const x=S.extra.find(x=>x.id===id);if(x&&confirm('¿Borrar la tarea «'+x.name+'»? También desaparece del calendario.')){S.extra=S.extra.filter(y=>y.id!==id);delete S.tasks[id];OPEN.delete(id);rebuild();putAjustes();render();toast('Tarea borrada',null)}}
  else if(b.dataset.a==='save'){const v=card.querySelector('input[type=date]').value,h=card.querySelector('input[type=time]').value;if(okDate(v)&&v<=today())mark(id,v,h)}
 });
@@ -711,8 +737,8 @@ function mark(id,date,hm){
   const op={add:date,by:k===id?U.name:'Limpiadora',hm:okHM(hm)?hm:''};
   setRec(tk,applyOps(prev,[op]));save(tk,date+(op.hm?' '+op.hm:'')+(k===id?'':' (limpiadora)'),op);if(k!==id)n++;
  }
- render();
- toast('Limpiadora apuntada'+(n?' (+'+n+')':''),()=>{for(const[tk,op]of undos){setRec(tk,applyOps(S.tasks[tk.id],[op]));save(tk,'deshecho',op)}render()});
+ keepUndo(id,undos.map(([tk,op])=>[tk.id,op]),date,okHM(hm)?hm:'');render();
+ toast('Limpiadora apuntada'+(n?' (+'+n+')':''),()=>doUndo(id,true));
 }
 const putAjustes=()=>put('casa_ajustes',{extra:S.extra});
 $('undo').addEventListener('click',()=>{if(undoFn)undoFn();undoFn=null;$('toast').classList.remove('on')});
