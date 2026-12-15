@@ -232,6 +232,11 @@ dialog select{font:inherit;font-size:16px;min-height:46px;padding:0 10px;border:
 .addt svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round}
 .cust{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
 .cust.one{grid-template-columns:1fr}
+.asig{display:inline;min-height:0;padding:0;border:0;background:none;font:inherit;font-weight:800;color:light-dark(#6a3fa0,#cfa8f5);text-decoration:underline;text-underline-offset:2px;cursor:pointer}
+#qform .rep{display:grid;grid-template-columns:auto 1fr 1.5fr;gap:10px;align-items:center;margin-top:8px}#qform .rep .lbl{font-weight:800}
+#qform input{display:inline-block}
+#qform .small{font-size:13.5px}
+.qoff{display:block;margin:14px auto 0;min-height:40px;border:0;background:none;color:var(--soft);font-weight:700;text-decoration:underline;cursor:pointer}
 .cust .sec{min-height:44px;font-size:14px}.cust .del{color:var(--late);border-color:var(--late)}
 #toasttxt{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 .err{color:var(--late);font-weight:700;font-size:14px;min-height:20px;margin-top:8px}
@@ -368,6 +373,17 @@ dialog select{font:inherit;font-size:16px;min-height:46px;padding:0 10px;border:
  </form>
 </dialog>
 
+<dialog id="qdlg">
+ <form id="qform" method="dialog">
+  <h2>¿Cada cuánto?</h2>
+  <p id="qtask"></p>
+  <p class="small">Puedes poner medios: por ejemplo, 3,5 días es dos veces por semana.</p>
+  <div class="rep"><span class="lbl">Cada</span><input id="qe" type="number" min="0.5" max="999" step="0.5" value="1" inputmode="decimal" aria-label="Cada cuánto"><select id="qu" aria-label="Unidad"><option value="d">días</option><option value="w">semanas</option><option value="m">meses</option><option value="y">años</option></select></div>
+  <div class="row"><button class="sec" id="qno" type="button">Cancelar</button><button class="go" type="submit">Guardar</button></div>
+  <button class="qoff" id="qoff" type="button">Dejar sin frecuencia</button>
+ </form>
+</dialog>
+
 <dialog id="reset">
  <form id="resetf" method="dialog">
   <h2>¿Empezar de cero?</h2>
@@ -410,20 +426,25 @@ const SHORT={limpiadora:'Limpiadora',cocina:'Cocina',salon:'Salón',lavavajillas
 const TAG={limpiadora:'Lim',cocina:'Coc',salon:'Sal',lavavajillas:'Lvv',ropa:'Rop',sabanas:'Sáb',fregar:'Fre',barrer:'Bar',bano:'Bañ'};
 /* ---- tareas añadidas (se guardan en "casa_ajustes"; cada una con su historial en "casa_<id>") ---- */
 const XCOL=['#c2185b','#b8860b','#455a64','#00796b','#6d4c41','#e65100','#7cb342','#5e35b1'];
+const okFreq=v=>typeof v==='number'&&v>=0&&v<=365*20&&Math.round(v*2)===v*2;
 const okExtra=x=>x&&/^x[a-z0-9]{3,12}$/.test(x.id)&&typeof x.name==='string'&&x.name.trim();
+for(const t of BASE)t.days0=t.days;
 let TASKS=BASE.slice();
 function rebuild(){
  if(!Array.isArray(S.extra))S.extra=[];
  S.extra=S.extra.filter(okExtra);
+ if(!S.freq||typeof S.freq!=='object'||Array.isArray(S.freq))S.freq={};
+ for(const t of BASE)t.days=okFreq(S.freq[t.id])?(S.freq[t.id]||undefined):t.days0;
  TASKS=BASE.concat(S.extra.map(x=>{
   const t={id:x.id,name:x.name.trim(),custom:true,icon:'x_'+(['limpieza','basura','compra','otro'].includes(x.i)?x.i:'otro'),store:'casa_'+x.id};
   COL[x.id]=x.c||XCOL[0];SHORT[x.id]=t.name;TAG[x.id]=(t.name.replace(/[^\p{L}\p{N}]/gu,'').slice(0,3)||'Tar').replace(/^./,c=>c.toUpperCase());
+  if(okFreq(S.freq[x.id])&&S.freq[x.id])t.days=S.freq[x.id];
   return t}));
 }
 const API=(window.MANGO_CONFIG&&window.MANGO_CONFIG.url||'').trim();
 const KEY=String(window.MANGO_CONFIG&&window.MANGO_CONFIG.clave||'').trim();
 const LS='casa-app-v1',LSU='casa-app-user-v1';
-let S={tasks:{},extra:[]};
+let S={tasks:{},extra:[],freq:{}};
 let U={name:'',key:''};
 try{const r=localStorage.getItem(LS);if(r)S=Object.assign(S,JSON.parse(r))}catch(e){}
 if(!Array.isArray(S.extra))S.extra=[];
@@ -449,6 +470,10 @@ function freqTxt(d){
  if(d===1)return'Todos los días';
  if(d===7)return'Cada semana';
  if(d===10.5)return'Cada semana y media';
+ if(d===3.5)return'Dos veces por semana';
+ if(d%365===0)return d===365?'Cada año':'Cada '+d/365+' años';
+ if(d%30===0)return d===30?'Cada mes':'Cada '+d/30+' meses';
+ if(d%7===0)return'Cada '+d/7+' semanas';
  const n=Math.floor(d),half=d-n>=.5;
  if(n===1&&half)return'Cada día y medio';
  return'Cada '+n+' días'+(half?' y medio':'');
@@ -529,10 +554,10 @@ function render(){
    </div>
    <div class="bar"><i style="width:${t.days?(i.none?0:i.pct):(didToday?100:0)}%"></i></div>
    <div class="more">
-    <p class="what">${t.also?'Al marcarla se marcan también cocina, salón, baño, barrer y fregar.':esc(t.name)+(t.days?'. '+freqTxt(t.days)+'.':'')}</p>
+    <p class="what">${t.also?'Al marcarla se marcan también cocina, salón, baño, barrer y fregar.':esc(t.name)+'.'} ${t.days?freqTxt(t.days)+'. <button class="asig" data-a="freq">Cambiar</button>':'Frecuencia: <button class="asig" data-a="freq">por asignar</button>'}</p>
     ${hist?`<div class="meta"><span>Últimas veces: ${hist}</span></div>`:''}
     <div class="edit on"><span class="lbl">Otra fecha:</span><input type="date" max="${t0}" value="${t0}" aria-label="Día en que lo hiciste"><input type="time" value="${nowHM()}" aria-label="Hora a la que lo hiciste"><button class="sec" data-a="save">Guardar</button></div>
-    ${i.none?'':`<div class="cust one"><button class="sec" data-a="undo1">Deshacer lo último</button></div>`}
+    <div class="cust${i.none?' one':''}"><button class="sec" data-a="freq">Cambiar frecuencia</button>${i.none?'':`<button class="sec" data-a="undo1">Deshacer lo último</button>`}</div>
     ${t.custom?`<div class="cust"><button class="sec" data-a="xedit">Editar tarea</button><button class="sec del" data-a="xdel">Borrar tarea</button></div>`:''}
    </div>
   </article>`}).join('');
@@ -606,7 +631,7 @@ function apply(raw){
  const data={};for(const[k,v]of Object.entries(raw||{}))if(k.startsWith('casa_')&&v&&v.v===2)data[k]=v;
  /* La hoja de Google manda: lo que no está en ella se borra del móvil */
  const keep={};for(const k of pending.keys())keep[k]=true;
- if(!keep.casa_ajustes){const a=data.casa_ajustes;S.extra=a&&Array.isArray(a.extra)?a.extra:[];rebuild()}
+ if(!keep.casa_ajustes){const a=data.casa_ajustes;S.extra=a&&Array.isArray(a.extra)?a.extra:[];S.freq=a&&a.freq&&typeof a.freq==='object'?a.freq:{};rebuild()}
  for(const t of TASKS){
   if(keep[t.store])continue;
   const v=data[t.store],n=v?norm(v):null;
@@ -758,8 +783,9 @@ $('list').addEventListener('click',e=>{
  if(b.dataset.a==='done')mark(id,today(),nowHM());
  else if(b.dataset.a==='toggle'){OPEN.has(id)?OPEN.delete(id):OPEN.add(id);render()}
  else if(b.dataset.a==='xedit')openX(id);
+ else if(b.dataset.a==='freq')openQ(id);
  else if(b.dataset.a==='undo1')doUndo(id,false);
- else if(b.dataset.a==='xdel'){const x=S.extra.find(x=>x.id===id);if(x&&confirm('¿Borrar la tarea «'+x.name+'»? También desaparece del calendario.')){S.extra=S.extra.filter(y=>y.id!==id);delete S.tasks[id];OPEN.delete(id);rebuild();putAjustes();render();toast('Tarea borrada',null)}}
+ else if(b.dataset.a==='xdel'){const x=S.extra.find(x=>x.id===id);if(x&&confirm('¿Borrar la tarea «'+x.name+'»? También desaparece del calendario.')){S.extra=S.extra.filter(y=>y.id!==id);delete S.freq[id];delete S.tasks[id];OPEN.delete(id);rebuild();putAjustes();render();toast('Tarea borrada',null)}}
  else if(b.dataset.a==='save'){const v=card.querySelector('input[type=date]').value,h=card.querySelector('input[type=time]').value;if(okDate(v)&&v<=today())mark(id,v,h)}
 });
 /* Limpiadora: al marcarla se marcan también cocina, baño, barrer y fregar (las que ese día no estuvieran ya hechas) */
@@ -778,7 +804,25 @@ function mark(id,date,hm){
  keepUndo(id,undos.map(([tk,op])=>[tk.id,op]),date,okHM(hm)?hm:'');render();
  toast('Limpiadora apuntada'+(n?' (+'+n+')':''),()=>doUndo(id,true));
 }
-const putAjustes=()=>put('casa_ajustes',{extra:S.extra});
+const putAjustes=()=>put('casa_ajustes',{extra:S.extra,freq:S.freq});
+/* ---- cambiar cada cuánto toca una tarea ---- */
+let qId=null;
+function openQ(id){
+ const t=TASKS.find(x=>x.id===id);if(!t)return;qId=id;$('qtask').textContent=t.name;
+ const d=t.days||1;let u='d',n=d;if(d%365===0){u='y';n=d/365}else if(d%30===0){u='m';n=d/30}else if(d%7===0){u='w';n=d/7}
+ $('qe').value=String(n);$('qu').value=u;$('qoff').hidden=!t.days;$('qdlg').showModal();
+}
+function setQ(v){
+ const t=TASKS.find(x=>x.id===qId);if(!t)return;
+ S.freq[qId]=v;rebuild();putAjustes();$('qdlg').close();render();
+ toast(SHORT[qId]+': '+(v?freqTxt(v).toLowerCase():'sin frecuencia'),null);
+}
+$('qno').addEventListener('click',()=>$('qdlg').close());
+$('qoff').addEventListener('click',()=>setQ(0));
+$('qform').addEventListener('submit',e=>{e.preventDefault();
+ const n=Math.max(0.5,Math.min(999,Math.round((parseFloat(String($('qe').value).replace(',','.'))||1)*2)/2));
+ setQ(Math.min(365*20,n*({d:1,w:7,m:30,y:365}[$('qu').value])));
+});
 $('undo').addEventListener('click',()=>{if(undoFn)undoFn();undoFn=null;$('toast').classList.remove('on')});
 
 /* ---- añadir / editar tareas ---- */
@@ -814,8 +858,8 @@ $('rno').addEventListener('click',()=>$('reset').close());
 $('resetf').addEventListener('submit',e=>{
  e.preventDefault();$('reset').close();
  for(const t of TASKS)put(t.store,Object.assign({_log:'restablecido'},EMPTY()));
- S={tasks:{},extra:[]};
- put('casa_ajustes',{extra:[],_log:'restablecido'});
+ S={tasks:{},extra:[],freq:{}};
+ put('casa_ajustes',{extra:[],freq:{},_log:'restablecido'});
  rebuild();render();toast('Datos borrados',null);
 });
 
