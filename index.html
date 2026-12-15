@@ -363,14 +363,14 @@ x_compra:'<svg viewBox="0 0 32 32"><path d="M6 11h20l-2 17H8z" fill="#e9c46a" st
 x_otro:'<svg viewBox="0 0 32 32"><path d="M16 3l3 9.5L28 16l-9 3.5L16 29l-3-9.5L4 16l9-3.5z" fill="#ffd166" stroke="#2b1a10" stroke-width="2" stroke-linejoin="round"/></svg>'
 };
 const BASE=[
- {id:'limpiadora',name:'Limpiadora',also:['cocina','bano','barrer','fregar']},
- {id:'cocina',name:'Limpieza de la cocina',days:3},
+ {id:'limpiadora',name:'Limpiadora',also:['cocina','salon','bano','barrer','fregar']},
+ {id:'cocina',name:'Limpieza de la cocina',days:2},
  {id:'salon',name:'Limpieza del salón',days:1},
- {id:'lavavajillas',name:'Lavavajillas',days:1.5},
- {id:'ropa',name:'Lavadora de ropa',days:3.5},
+ {id:'lavavajillas',name:'Lavavajillas',days:2},
+ {id:'ropa',name:'Lavadora de ropa',days:4},
  {id:'sabanas',name:'Lavadora de sábanas',days:10.5},
- {id:'fregar',name:'Fregar',days:2.5},
- {id:'barrer',name:'Barrer',days:2.5},
+ {id:'fregar',name:'Fregar',days:3},
+ {id:'barrer',name:'Barrer',days:3},
  {id:'bano',name:'Limpieza del baño',days:10.5}
 ].map(t=>Object.assign(t,{store:'casa_'+t.id}));
 const COL={limpiadora:'#00838f',cocina:'#e07a1f',salon:'#6a8f2a',lavavajillas:'#1e88e5',ropa:'#8e24aa',sabanas:'#00897b',fregar:'#3949ab',barrer:'#8d6e63',bano:'#d81b60'};
@@ -497,7 +497,7 @@ function render(){
    </div>
    <div class="bar"><i style="width:${t.days?(i.none?0:i.pct):(didToday?100:0)}%"></i></div>
    <div class="more">
-    <p class="what">${t.also?'Al marcarla se marcan también cocina, baño, barrer y fregar.':esc(t.name)+(t.days?'. '+freqTxt(t.days)+'.':'')}</p>
+    <p class="what">${t.also?'Al marcarla se marcan también cocina, salón, baño, barrer y fregar.':esc(t.name)+(t.days?'. '+freqTxt(t.days)+'.':'')}</p>
     ${hist?`<div class="meta"><span>Últimas veces: ${hist}</span></div>`:''}
     <div class="edit on"><span class="lbl">Otra fecha:</span><input type="date" max="${t0}" value="${t0}" aria-label="Día en que lo hiciste"><input type="time" value="${nowHM()}" aria-label="Hora a la que lo hiciste"><button class="sec" data-a="save">Guardar</button></div>
     ${t.custom?`<div class="cust"><button class="sec" data-a="xedit">Editar tarea</button><button class="sec del" data-a="xdel">Borrar tarea</button></div>`:''}

@@ -1,6 +1,6 @@
 // Guarda la app para que abra sin conexión. Siempre pregunta antes al servidor
 // si hay una versión nueva (cache: 'no-cache'), así los cambios llegan al momento.
-const CACHE = 'casa-v6';
+const CACHE = 'casa-v7';
 const FILES = ['./', 'index.html', 'config.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES.map(f => new Request(f, {cache: 'reload'})))).then(() => self.skipWaiting()));
