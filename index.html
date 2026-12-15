@@ -137,6 +137,7 @@ i.ring{background:transparent;border:2px solid var(--soft)}
 .toast{position:fixed;left:50%;bottom:calc(82px + env(safe-area-inset-bottom));transform:translate(-50%,16px);background:var(--ink);color:var(--bg);border-radius:16px;padding:8px 8px 8px 16px;display:flex;align-items:center;gap:12px;font-weight:700;transition:transform .25s;z-index:9;max-width:calc(100% - 32px)}
 .toast:not(.on){visibility:hidden;pointer-events:none;opacity:0;transition:transform .25s,opacity .25s,visibility 0s .25s}
 .toast.on{transform:translate(-50%,0)}
+.toast.solo{padding:0 20px;min-height:56px;justify-content:center;text-align:center}
 .toast button{white-space:nowrap;flex:none;min-height:40px;border:0;border-radius:12px;background:var(--band);color:#2d1846;font-weight:800;padding:0 14px}
 @media(max-width:420px){.hwrap{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.sum{font-size:14px}}
 @media(max-width:360px){.grid{gap:3px}.dots{padding:0 1px}.tag{font-size:11px;letter-spacing:-.2px}.day{font-size:13px}}
@@ -666,7 +667,7 @@ try{const p=JSON.parse(localStorage.getItem(LS+'-pend')||'[]');for(const[k,v]of 
 
 /* ---- acciones ---- */
 function toast(t,fn){
- undoFn=fn;$('toasttxt').textContent=t;$('undo').style.display=fn?'':'none';
+ undoFn=fn;$('toasttxt').textContent=t;$('undo').style.display=fn?'':'none';$('toast').classList.toggle('solo',!fn);
  $('toast').classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>$('toast').classList.remove('on'),5000);
 }
 const EMPTY=()=>({last:'',hist:[],by:'',byd:{},hm:{},more:{}});
@@ -682,13 +683,13 @@ function setLast(id,date,hm){
   const opx={add:date,by:U.name,hm:okHM(hm)?hm:'',x:1};
   setRec(t,applyOps(prev,[opx]));save(t,date+' (otra vez)'+(opx.hm?' '+opx.hm:''),opx);
   keepUndo(id,[[id,{delx:date,by:opx.by,hm:opx.hm}]],date,opx.hm);render();
-  toast(t.name+' apuntada otra vez',()=>doUndo(id,true));
+  toast(SHORT[t.id]+': otra vez',()=>doUndo(id,true));
   return;
  }
  const op0={add:date,by:U.name,hm:okHM(hm)?hm:''};
  setRec(t,applyOps(prev,[op0]));save(t,date+(op0.hm?' '+op0.hm:''),op0);
  keepUndo(id,[[id,had?{add:date,by:hadBy,hm:hadHm}:{del:date}]],date,op0.hm);render();
- toast(SHORT[t.id]+' apuntado',()=>doUndo(id,true));
+ toast('Hecho: '+SHORT[t.id],()=>doUndo(id,true));
 }
 /* ---- deshacer lo último de cada tarea (también después de que se vaya el aviso) ---- */
 let UNDO={};try{UNDO=JSON.parse(localStorage.getItem(LS+'-undo')||'{}')||{}}catch(e){}
